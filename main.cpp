@@ -17,7 +17,7 @@ std::string getConnectionString() {
 
     while (std::getline(file, line)) {
         size_t start = line.find_first_not_of(" \t");
-        if (start == std::string::npos) continue; // пустая строка
+        if (start == std::string::npos) continue;
         line = line.substr(start);
 
         if (line[0] == '[' || line[0] == '#') continue;
@@ -79,7 +79,7 @@ void printClients(const std::vector<Client>& clients) {
 }
 
 int main() {
-    //Весь проект и соединение с PostgreSQL используют UTF-8. Потому что иначе у меня не получилось.
+    //Весь проект и соединение с PostgreSQL используют UTF-8.
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 
@@ -87,11 +87,10 @@ int main() {
         //Читаем подключения из config.ini.
         std::string connString = getConnectionString();
 
-        std::cout << "|Подключение к бьазе данных.|" << std::endl;
+        std::cout << "|Подключение к базе данных.|" << std::endl;
         std::cout << "Чтение параметров из config.ini..." << std::endl;
         ClientManager manager(connString);
         std::cout << "Подключение успешно! Структура БД создана." << std::endl << std::endl;
-
 
         std::cout << "|Добавление клиента.|" << std::endl;
         int id1 = manager.addClient("Иван", "Петров", "ivan@mail.ru");
@@ -103,18 +102,15 @@ int main() {
         int id3 = manager.addClient("Петр", "Сидоров", "petr@mail.ru");
         std::cout << "Добавлен клиент с ID: " << id3 << std::endl << std::endl;
 
-
         std::cout << "|Добавление телефонов.|" << std::endl;
         manager.addPhone(id1, "+7-999-111-2233");
         manager.addPhone(id1, "+7-999-111-2244");
         manager.addPhone(id2, "+7-999-222-3344");
         std::cout << "Телефоны добавлены." << std::endl << std::endl;
 
-
-        std::cout << "|Всен клиенты.|" << std::endl;
+        std::cout << "|Все клиенты.|" << std::endl;
         auto allClients = manager.getAllClients();
         printClients(allClients);
-
 
         std::cout << "|Поиск клиента.|" << std::endl;
         std::cout << "Поиск по 'Иван':" << std::endl;
@@ -125,7 +121,6 @@ int main() {
         found = manager.findClients("999-111");
         printClients(found);
 
- 
         std::cout << "|Обновление клиента.|" << std::endl;
         std::cout << "Обновляем клиента с ID " << id2 << std::endl;
         manager.updateClient(id2, "Мария", "Иванова-Петрова", "maria.new@mail.ru");
@@ -134,15 +129,13 @@ int main() {
             printClient(*client);
         }
 
-
-        std::cout << "|Удаляние телефона.|" << std::endl;
+        std::cout << "|Удаление телефона.|" << std::endl;
         std::cout << "Удаляем телефон +7-999-111-2244 у клиента " << id1 << std::endl;
         manager.deletePhone(id1, "+7-999-111-2244");
         client = manager.getClient(id1);
         if (client) {
             printClient(*client);
         }
-
 
         std::cout << "|Удаление клиента.|" << std::endl;
         std::cout << "Удаляем клиента с ID " << id3 << std::endl;
@@ -155,11 +148,29 @@ int main() {
     }
     catch (const pqxx::sql_error& e) {
         std::cerr << "Ошибка базы данных: " << e.what() << std::endl;
+
+        std::cerr << "SQL запрос: " << e.query() << std::endl;
+
+        //Специфические ошибки.
+        std::string errorMsg = e.what();
+        if (errorMsg.find("duplicate key") != std::string::npos) {
+            std::cerr << "Нарушение уникальности - возможно, такой email или телефон уже существует" << std::endl;
+        }
+        else if (errorMsg.find("foreign key") != std::string::npos) {
+            std::cerr << "Ошибка внешнего ключа - возможно, клиент не найден" << std::endl;
+        }
+
         std::cerr << "\nПроверьте параметры в config.ini!" << std::endl;
         return 1;
     }
-    catch (const std::exception& e) {
+    catch (const std::runtime_error& e) {
+        //Пользовательские ошибоки.
         std::cerr << "Ошибка: " << e.what() << std::endl;
+        return 1;
+    }
+    catch (const std::exception& e) {
+        //Остальные ошибоки.
+        std::cerr << "Неизвестная ошибка: " << e.what() << std::endl;
         return 1;
     }
 

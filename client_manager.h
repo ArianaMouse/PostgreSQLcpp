@@ -20,7 +20,6 @@ private:
     pqxx::connection conn;
 
     void createTables();
-    bool clientExists(int clientId);
 
 public:
     ClientManager(const std::string& connectionString);
